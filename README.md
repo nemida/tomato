@@ -81,12 +81,22 @@ npm.cmd run build
 
 **Commit:** `Add queued nearest-rider dispatch`
 
-- Use BullMQ workers for dispatch; never dispatch inside the HTTP request.
-- Offer a READY order to the nearest available rider within the configured radius.
-- Implement offer listing and acceptance endpoints, including `GET /api/riders/:id/offers` and `POST /api/riders/:id/offers/:offerId/accept`.
-- Expire offers after 30 seconds and advance to the next eligible rider.
-- Make assignment atomic and safe under concurrent workers and accept attempts; enforce rider capacity and one-rider-per-order.
-- Add race and timeout integration tests.
+**Validation commands:**
+
+```cmd
+npm.cmd install
+npm.cmd run db:migrate
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+- Enqueue dispatch when an order transitions to READY; a BullMQ worker handles the assignment workflow outside the HTTP request.
+- Offer the order to the nearest fresh rider near the restaurant, using configured radius and rider capacity.
+- Implement `GET /api/riders/:id/offers` and `POST /api/riders/:id/offers/:offerId/accept`.
+- Expire offers after the configured 30-second timeout and enqueue another dispatch attempt.
+- Lock offer/order rows and serialize rider capacity checks to prevent double assignment and over-capacity acceptance.
+- Add dispatch repository tests for offer creation, timeout, and concurrent acceptance.
 
 **Done when:** dispatch races cannot assign an order twice or exceed rider capacity, and timed-out offers advance correctly.
 

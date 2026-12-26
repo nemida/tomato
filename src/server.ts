@@ -1,6 +1,7 @@
 import { app } from './app';
 import { env } from './config/env';
 import { logger } from './logger';
+import { closeDispatchWorker } from './dispatch/worker';
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'Tomato Live API listening');
@@ -14,6 +15,7 @@ const shutdown = (signal: string): void => {
       process.exitCode = 1;
     }
   });
+  void closeDispatchWorker().catch((error: unknown) => logger.error({ err: error }, 'Error while closing dispatch worker'));
 };
 
 process.on('SIGINT', () => shutdown('SIGINT'));

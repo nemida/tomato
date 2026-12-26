@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { authenticate } from '../auth/middleware';
 import { HttpError } from '../middleware/error-handler';
 import { getRiderLocation, saveLocation } from './repository';
+import { pool } from '../db/pool';
+import { env } from '../config/env';
 
 export const ridersRouter = Router();
 

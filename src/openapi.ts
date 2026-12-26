@@ -23,7 +23,7 @@ export const openApiDocument = {
       get: { summary: 'Get an order', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Order' } } }
     },
     '/api/orders/{id}/status': {
-      post: { summary: 'Request an order state transition', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Updated' }, '409': { description: 'Transition rejected or payment required' } } }
+      post: { summary: 'Request an order state transition; READY enqueues dispatch', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Updated' }, '409': { description: 'Transition rejected or payment required' } } }
     },
     '/api/eval/actors': { post: { summary: 'Create evaluation actors (requires EVAL_ACTORS_ENABLED)', responses: { '200': { description: 'Evaluation actors' }, '404': { description: 'Disabled' } } } },
     '/api/riders/{id}/location': {
@@ -41,8 +41,22 @@ export const openApiDocument = {
         responses: { '200': { description: 'Rider location' } }
       }
     },
-    '/api/riders/{id}/offers': { get: { summary: 'List rider offers', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Offers' } } } },
-    '/api/riders/{id}/offers/{offerId}/accept': { post: { summary: 'Accept a rider offer', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }, { in: 'path', name: 'offerId', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Accepted' } } } },
+    '/api/riders/{id}/offers': {
+      get: {
+        summary: 'List unexpired offers for the authenticated rider',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Offers' }, '403': { description: 'Not this rider' } }
+      }
+    },
+    '/api/riders/{id}/offers/{offerId}/accept': {
+      post: {
+        summary: 'Accept an unexpired rider offer',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }, { in: 'path', name: 'offerId', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Accepted' }, '409': { description: 'Expired, assigned, or unavailable' } }
+      }
+    },
     '/api/orders/{id}/track': { get: { summary: 'Stream order tracking events', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Server-sent event stream' } } } },
     '/api/payments/webhook': { post: { summary: 'Receive signed payment provider events', responses: { '200': { description: 'Webhook processed' } } } },
     '/api/support/ask': { post: { summary: 'Ask a question grounded in order data', responses: { '200': { description: 'Support answer' } } } }

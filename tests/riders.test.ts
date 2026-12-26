@@ -23,6 +23,7 @@ beforeAll(async () => {
     updated_at timestamptz NOT NULL DEFAULT now()
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS rider_locations_geography_idx ON rider_locations USING GIST (location)');
+  await pool.query('CREATE INDEX IF NOT EXISTS rider_locations_last_ping_idx ON rider_locations (last_ping_at DESC)');
 });
 
 beforeEach(async () => {

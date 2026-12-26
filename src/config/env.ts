@@ -10,6 +10,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url().default('postgres://tomato:tomato@localhost:5432/tomato'),
 
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
+  DISPATCH_RADIUS_METERS: z.coerce.number().positive().default(5000),
+  DISPATCH_OFFER_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(30),
+  RIDER_CAPACITY_DEFAULT: z.coerce.number().int().positive().default(1),
+
   JWT_SECRET: z.string().min(32).default('development-only-secret-change-me-32chars'),
   EVAL_ACTORS_ENABLED: z.enum(['true', 'false']).default('false')
 });
