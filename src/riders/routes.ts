@@ -5,6 +5,9 @@ import { HttpError } from '../middleware/error-handler';
 import { getRiderLocation, saveLocation } from './repository';
 import { pool } from '../db/pool';
 import { env } from '../config/env';
+import { calculateEtaMinutes } from '../tracking/eta';
+import { trackingEvents } from '../tracking/events';
+import { appendLocationEvent } from '../tracking/repository';
 
 export const ridersRouter = Router();
 
@@ -24,6 +27,15 @@ ridersRouter.post('/:id/location', authenticate, async (request, response, next)
     const parsed = locationSchema.safeParse(request.body);
     if (!parsed.success) return next(parsed.error);
     const location = await saveLocation(idResult.data, parsed.data.lat, parsed.data.lng);
+    const activeOrders = await pool.query<{ id: string }>(
+      "SELECT id FROM orders WHERE assigned_rider_id = $1 AND status IN ('ACCEPTED', 'READY', 'PICKED_UP')",
+      [idResult.data]
+    );
+    for (const order of activeOrders.rows) {
+      const eta = await calculateEtaMinutes(order.id);
+      await appendLocationEvent(order.id, location.latitude, location.longitude, eta);
+      trackingEvents.emit(order.id);
+    }
     response.status(200).json({
       rider_id: location.riderId,
       location: { lat: location.latitude, lng: location.longitude },

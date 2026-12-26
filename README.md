@@ -104,11 +104,21 @@ npm.cmd run build
 
 **Commit:** `Add realtime order tracking`
 
-- Add authenticated Socket.IO subscriptions scoped to the customer's order.
-- Publish rider location and order status updates.
-- Implement `GET /api/orders/:id/track` with server-sent events, or document and test an equivalent WebSocket channel.
-- Calculate and refresh a sensible ETA from real rider location and order state.
-- Test access controls, event delivery, and ETA updates.
+**Validation commands:**
+
+```cmd
+npm.cmd install
+npm.cmd run db:migrate
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+- Add authenticated Socket.IO subscriptions scoped to the order's customer, restaurant, assigned rider, or admin.
+- Provide `GET /api/orders/:id/track` as an authenticated SSE stream with an initial snapshot, event IDs, reconnect support, and heartbeat.
+- Publish status changes and rider location pings through PostgreSQL notifications backed by durable tracking events.
+- Calculate ETA from the current rider-to-restaurant distance and a documented baseline speed; omit ETA when location is stale/unavailable.
+- Test stream access controls and snapshot/event formatting.
 
 **Done when:** authorized customers receive live status/location events and cannot subscribe to another customer's order.
 

@@ -24,6 +24,12 @@ beforeAll(async () => {
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS rider_locations_geography_idx ON rider_locations USING GIST (location)');
   await pool.query('CREATE INDEX IF NOT EXISTS rider_locations_last_ping_idx ON rider_locations (last_ping_at DESC)');
+  await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS assigned_rider_id text');
+  await pool.query(`CREATE TABLE IF NOT EXISTS order_tracking_events (
+    id bigserial PRIMARY KEY, order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    event_type text NOT NULL, status text, latitude double precision, longitude double precision,
+    eta_minutes integer, created_at timestamptz NOT NULL DEFAULT now()
+  )`);
 });
 
 beforeEach(async () => {

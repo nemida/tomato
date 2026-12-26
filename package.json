@@ -26,6 +26,7 @@
     "zod": "^3.24.2",
     "pg": "^8.13.3",
     "bullmq": "^5.41.9",
+    "socket.io": "^4.8.1",
     "jsonwebtoken": "^9.0.2",
     "swagger-ui-express": "^5.0.1"
   },

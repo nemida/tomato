@@ -3,6 +3,8 @@ import type { PoolClient } from 'pg';
 import { pool } from '../db/pool';
 import { enqueueDispatch } from '../dispatch/queue';
 import { isLegalTransition } from './state-machine';
+import { appendStatusEvent } from '../tracking/repository';
+import { trackingEvents } from '../tracking/events';
 import type { Order, OrderItem } from './types';
 
 interface OrderRow {
@@ -105,6 +107,8 @@ export async function transitionOrder(
       [id, nextStatus, nextStatus === 'CANCELLED' ? (reason ?? null) : current.cancellationReason]
     );
     await client.query('COMMIT');
+    await appendStatusEvent(id, nextStatus);
+    trackingEvents.emit(id);
     if (nextStatus === 'READY') await enqueueDispatch(id);
     return { order: mapOrder(updated.rows[0]) };
   } catch (error) {

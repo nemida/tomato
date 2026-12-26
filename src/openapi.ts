@@ -57,7 +57,14 @@ export const openApiDocument = {
         responses: { '200': { description: 'Accepted' }, '409': { description: 'Expired, assigned, or unavailable' } }
       }
     },
-    '/api/orders/{id}/track': { get: { summary: 'Stream order tracking events', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Server-sent event stream' } } } },
+    '/api/orders/{id}/track': {
+      get: {
+        summary: 'Stream an authorized order snapshot and status/location updates over SSE',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }, { in: 'header', name: 'Last-Event-ID', required: false, schema: { type: 'integer' } }],
+        responses: { '200': { description: 'Server-sent event stream' }, '403': { description: 'Not authorized for this order' } }
+      }
+    },
     '/api/payments/webhook': { post: { summary: 'Receive signed payment provider events', responses: { '200': { description: 'Webhook processed' } } } },
     '/api/support/ask': { post: { summary: 'Ask a question grounded in order data', responses: { '200': { description: 'Support answer' } } } }
   },

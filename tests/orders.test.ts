@@ -33,6 +33,11 @@ beforeAll(async () => {
     provider_event_id text UNIQUE, status text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
   )`);
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS assigned_rider_id text');
+  await pool.query(`CREATE TABLE IF NOT EXISTS order_tracking_events (
+    id bigserial PRIMARY KEY, order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    event_type text NOT NULL, status text, latitude double precision, longitude double precision,
+    eta_minutes integer, created_at timestamptz NOT NULL DEFAULT now()
+  )`);
 });
 
 beforeEach(async () => {
