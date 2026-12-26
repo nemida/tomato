@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env';
 import { HttpError } from '../middleware/error-handler';
 import { authenticate, authorize } from './middleware';
 import { issueToken } from './tokens';
 import { roles } from './types';
 import { createUser, verifyCredentials } from './store';
-import { env } from '../config/env';
 
 const credentialsSchema = z.object({
   email: z.string().email().max(254),

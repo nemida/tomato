@@ -2,6 +2,7 @@
   "name": "tomato-live",
   "version": "0.1.0",
   "private": true,
+  "type": "commonjs",
   "description": "Order dispatch and live tracking backend",
   "engines": {
     "node": ">=20"
@@ -10,6 +11,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:migrate:built": "node dist/db/migrate.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest --runInBand",
     "test:watch": "jest --watch"
@@ -21,6 +24,7 @@
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
     "zod": "^3.24.2",
+    "pg": "^8.13.3",
     "jsonwebtoken": "^9.0.2",
     "swagger-ui-express": "^5.0.1"
   },
@@ -30,6 +34,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/swagger-ui-express": "^4.1.6",
     "@types/node": "^22.13.4",
+    "@types/pg": "^8.11.11",
     "@types/supertest": "^6.0.2",
     "jest": "^29.7.0",
     "supertest": "^7.0.0",

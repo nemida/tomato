@@ -7,44 +7,33 @@ export const openApiDocument = {
   },
   servers: [{ url: '/' }],
   paths: {
-    '/health': {
-      get: { summary: 'API health check', responses: { '200': { description: 'Healthy' } } }
-    },
-    '/api/auth/register': {
-      post: { summary: 'Register a customer, restaurant, or rider', responses: { '201': { description: 'Registered' } } }
-    },
-    '/api/auth/login': {
-      post: { summary: 'Log in', responses: { '200': { description: 'Authenticated' } } }
-    },
-    '/api/auth/me': {
-      get: { summary: 'Get the authenticated actor', responses: { '200': { description: 'Actor' } } }
-    },
+    '/health': { get: { summary: 'API health check', responses: { '200': { description: 'Healthy' } } } },
+    '/api/auth/register': { post: { summary: 'Register a customer, restaurant, or rider', responses: { '201': { description: 'Registered' } } } },
+    '/api/auth/login': { post: { summary: 'Log in', responses: { '200': { description: 'Authenticated' } } } },
+    '/api/auth/me': { get: { summary: 'Get the authenticated actor', responses: { '200': { description: 'Actor' } } } },
     '/api/orders': {
-      post: { summary: 'Create an order', parameters: [{ in: 'header', name: 'Idempotency-Key', required: true, schema: { type: 'string' } }], responses: { '201': { description: 'Created' } } }
-    },
-    '/api/orders/{id}/status': {
-      post: { summary: 'Update order status', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Updated' } } }
-    },
-    '/api/riders/{id}/location': {
-      post: { summary: 'Ingest rider location', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Location accepted' } } }
-    },
-    '/api/riders/{id}/offers': {
-      get: { summary: 'List rider offers', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Offers' } } }
-    },
-    '/api/riders/{id}/offers/{offerId}/accept': {
-      post: { summary: 'Accept a rider offer', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }, { in: 'path', name: 'offerId', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Accepted' } } }
+      post: {
+        summary: 'Create an order (payment remains pending)',
+        parameters: [{ in: 'header', name: 'Idempotency-Key', required: true, schema: { type: 'string' } }],
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Created' }, '200': { description: 'Idempotent replay' }, '409': { description: 'Idempotency conflict' } }
+      }
     },
     '/api/orders/{id}': {
-      get: { summary: 'Get an order', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Order' } } }
+      get: { summary: 'Get an order', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Order' } } }
     },
-    '/api/orders/{id}/track': {
-      get: { summary: 'Stream order tracking events', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Server-sent event stream' } } }
+    '/api/orders/{id}/status': {
+      post: { summary: 'Request an order state transition', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Updated' }, '409': { description: 'Transition rejected or payment required' } } }
     },
-    '/api/payments/webhook': {
-      post: { summary: 'Receive signed payment provider events', responses: { '200': { description: 'Webhook processed' } } }
-    },
-    '/api/support/ask': {
-      post: { summary: 'Ask a question grounded in order data', responses: { '200': { description: 'Support answer' } } }
-    }
+    '/api/eval/actors': { post: { summary: 'Create evaluation actors (requires EVAL_ACTORS_ENABLED)', responses: { '200': { description: 'Evaluation actors' }, '404': { description: 'Disabled' } } } },
+    '/api/riders/{id}/location': { post: { summary: 'Ingest rider location', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Location accepted' } } } },
+    '/api/riders/{id}/offers': { get: { summary: 'List rider offers', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Offers' } } } },
+    '/api/riders/{id}/offers/{offerId}/accept': { post: { summary: 'Accept a rider offer', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }, { in: 'path', name: 'offerId', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Accepted' } } } },
+    '/api/orders/{id}/track': { get: { summary: 'Stream order tracking events', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Server-sent event stream' } } } },
+    '/api/payments/webhook': { post: { summary: 'Receive signed payment provider events', responses: { '200': { description: 'Webhook processed' } } } },
+    '/api/support/ask': { post: { summary: 'Ask a question grounded in order data', responses: { '200': { description: 'Support answer' } } } }
+  },
+  components: {
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } }
   }
 } as const;

@@ -1,4 +1,4 @@
-import { randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { Role } from './types';
 
 interface UserRecord {
@@ -20,10 +20,9 @@ const usersByEmail = new Map<string, UserRecord>();
 export function createUser(email: string, password: string, role: Role): PublicUser | undefined {
   const normalizedEmail = email.trim().toLowerCase();
   if (usersByEmail.has(normalizedEmail)) return undefined;
-
-  const salt = Buffer.from(randomUUID());
+  const salt = randomBytes(16);
   const user: UserRecord = {
-    id: randomUUID(),
+    id: randomBytes(16).toString('hex'),
     email: normalizedEmail,
     salt,
     passwordHash: scryptSync(password, salt, 64),
