@@ -73,7 +73,14 @@ export const openApiDocument = {
         responses: { '200': { description: 'Webhook processed or duplicate acknowledged' }, '401': { description: 'Invalid signature or timestamp' }, '409': { description: 'Payment amount mismatch' } }
       }
     },
-    '/api/support/ask': { post: { summary: 'Ask a question grounded in order data', responses: { '200': { description: 'Support answer' } } } }
+    '/api/support/ask': {
+      post: {
+        summary: 'Ask a question answered from authorized live order facts',
+        security: [{ bearerAuth: [] }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['order_id', 'question'], properties: { order_id: { type: 'string', format: 'uuid' }, question: { type: 'string', minLength: 3, maxLength: 1000 } } } } } },
+        responses: { '200': { description: 'Grounded support answer and delay classification' }, '403': { description: 'Not authorized for this order' }, '404': { description: 'Order not found' } }
+      }
+    }
   },
   components: {
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } }

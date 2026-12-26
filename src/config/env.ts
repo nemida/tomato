@@ -14,7 +14,9 @@ const envSchema = z.object({
   RIDER_CAPACITY_DEFAULT: z.coerce.number().int().positive().default(1),
   JWT_SECRET: z.string().min(32).default('development-only-secret-change-me-32chars'),
   EVAL_ACTORS_ENABLED: z.enum(['true', 'false']).default('false'),
-  PAYMENT_WEBHOOK_SECRET: z.string().min(32).default('local-webhook-secret-change-this-32chars')
+  PAYMENT_WEBHOOK_SECRET: z.string().min(32).default('local-webhook-secret-change-this-32chars'),
+  SUPPORT_AI_API_KEY: z.string().optional(),
+  SUPPORT_AI_MODEL: z.string().default('gpt-4o-mini')
 });
 
 const result = envSchema.safeParse(process.env);

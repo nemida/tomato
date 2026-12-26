@@ -147,10 +147,21 @@ npm.cmd run build
 
 **Commit:** `Add order-grounded support endpoint`
 
-- Implement `POST /api/support/ask` for “where is my order?” and “why is it late?” queries.
-- Answer from authorized order, status, rider location, and ETA data through explicit tool/service calls; never invent a status.
-- Classify delay reasons for operations.
-- Add tests proving answers are grounded in retrieved data and respect ownership.
+**Validation commands:**
+
+```cmd
+npm.cmd install
+npm.cmd run db:migrate
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+- Implement authenticated `POST /api/support/ask` for “where is my order?” and “why is it late?” queries.
+- Retrieve only persisted order, fresh rider location, and ETA facts; enforce customer/admin access before any answer is generated.
+- Provide deterministic grounded answers by default. If `SUPPORT_AI_API_KEY` is configured, use the optional OpenAI-compatible model with a strict JSON schema and factuality instruction.
+- Return a delay classification and the underlying data sources; never invent status or ETA when facts are missing.
+- Add tests for grounded status answers and cross-customer access denial.
 
 **Done when:** answers cite current order facts and clearly handle unavailable or unknown information.
 
