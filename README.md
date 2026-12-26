@@ -59,10 +59,21 @@ Each phase is intended to be a separate, reviewable commit. Implementations shou
 
 **Commit:** `Add PostGIS rider location ingestion`
 
-- Store the rider's latest location and ping time in PostGIS with a spatial index.
-- Implement `POST /api/riders/:id/location` with authorization and validation.
+**Validation commands:**
+
+```cmd
+npm.cmd install
+npm.cmd run db:migrate
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+- Store each rider's latest location and ping time in PostGIS with a GiST spatial index.
+- Implement `POST /api/riders/:id/location` with rider ownership checks and coordinate validation.
 - Consider riders offline after 60 seconds without a ping.
-- Add efficient nearest-available-rider queries and location-store tests.
+- Add a radius-bounded nearest available rider query and location-store tests.
+- Add `GET /api/riders/:id/location` for the rider themselves or an admin.
 
 **Done when:** location writes update the authoritative record, stale riders are excluded, and nearby queries use the spatial index.
 
@@ -135,7 +146,7 @@ docker compose up -d
 npm run dev
 ```
 
-The API listens on `http://localhost:3000` by default. Check `GET /health` for service health. The Compose services expose PostgreSQL/PostGIS on port `5432` and Redis on port `6379`.
+The API listens on `http://localhost:3000` by default. Check `GET /health` for service health. The Compose services expose PostgreSQL/PostGIS on port `5432` and Redis on port `6379`. Run migrations after starting Postgres with `npm.cmd run db:migrate`.
 
 Useful commands:
 

@@ -26,7 +26,21 @@ export const openApiDocument = {
       post: { summary: 'Request an order state transition', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Updated' }, '409': { description: 'Transition rejected or payment required' } } }
     },
     '/api/eval/actors': { post: { summary: 'Create evaluation actors (requires EVAL_ACTORS_ENABLED)', responses: { '200': { description: 'Evaluation actors' }, '404': { description: 'Disabled' } } } },
-    '/api/riders/{id}/location': { post: { summary: 'Ingest rider location', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Location accepted' } } } },
+    '/api/riders/{id}/location': {
+      post: {
+        summary: 'Ingest authenticated rider location',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['lat', 'lng'], properties: { lat: { type: 'number', minimum: -90, maximum: 90 }, lng: { type: 'number', minimum: -180, maximum: 180 } } } } } },
+        responses: { '200': { description: 'Location accepted' }, '400': { description: 'Invalid coordinates' }, '403': { description: 'Not this rider' } }
+      },
+      get: {
+        summary: 'Get own rider location or read it as admin',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Rider location' } }
+      }
+    },
     '/api/riders/{id}/offers': { get: { summary: 'List rider offers', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Offers' } } } },
     '/api/riders/{id}/offers/{offerId}/accept': { post: { summary: 'Accept a rider offer', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }, { in: 'path', name: 'offerId', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Accepted' } } } },
     '/api/orders/{id}/track': { get: { summary: 'Stream order tracking events', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Server-sent event stream' } } } },
