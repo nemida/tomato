@@ -24,8 +24,8 @@ Each phase is intended to be a separate, reviewable commit. Implementations shou
 
 - Initialize the TypeScript/Express project, scripts, linting/formatting, and test runner.
 - Add environment configuration with validation, structured logging, and a consistent error response format.
-- Add `GET /health` and a versioned API router.
-- Add Docker Compose for PostgreSQL with PostGIS and Redis, plus database migration/seeding scaffolding.
+- Add `GET /health` and an API router mount for versioned endpoints.
+- Add Docker Compose for PostgreSQL with PostGIS and Redis.
 - Document setup, environment variables, and run/test commands.
 
 **Done when:** the service starts with validated configuration, `/health` responds, dependencies can be started locally, and the test suite runs.
@@ -34,13 +34,14 @@ Each phase is intended to be a separate, reviewable commit. Implementations shou
 
 **Commit:** `Add JWT authentication and API contracts`
 
-- Implement user identities and customer, restaurant, rider, and admin roles.
-- Add JWT authentication and role authorization middleware.
+- Add registration/login, password hashing, JWT authentication, and role authorization for customer, restaurant, rider, and admin actors.
 - Add input validation and consistent validation/authentication errors.
-- Establish OpenAPI documentation at `/docs` and the required endpoint contract.
-- Add the required opt-in evaluation actor fixture endpoint behind an explicit environment flag.
+- Establish OpenAPI documentation at `/docs` and `/openapi.json` with the required endpoint contract.
+- Add the opt-in `POST /api/eval/actors` fixture endpoint behind `EVAL_ACTORS_ENABLED=true`.
 
-**Done when:** role and validation tests pass, protected routes enforce authorization, and the required docs and fixture hooks are present.
+**Done when:** auth, role, and validation tests pass; protected routes enforce authorization; and the required docs and fixture hook are present.
+
+**Current limitation:** Phase 2 uses an in-memory identity store to establish and test the auth contract. Persistent users and application data move to PostgreSQL in the data-layer phases.
 
 ### Phase 3 — Orders, state machine, and idempotency
 
@@ -145,4 +146,32 @@ npm run build
 npm start
 ```
 
-The `.env.example` file documents local defaults. Keep real credentials and secrets in the untracked `.env` file. Phase 1 starts the dependency services; database migrations and application-level dependency health checks are added in a later phase.
+- The `.env.example` file documents local defaults. Set `JWT_SECRET` to a random secret of at least 32 characters outside local development. Keep real credentials and secrets in the untracked `.env` file. Phase 1 starts the dependency services; database migrations and application-level dependency health checks are added in a later phase.
+
+### Phase 2 validation
+
+```cmd
+npm.cmd install
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+Open `http://localhost:3000/docs` for the API reference. The evaluation fixture endpoint is disabled unless `EVAL_ACTORS_ENABLED=true` is set in `.env`.
+
+### Phase 1 validation
+
+```cmd
+npm.cmd install
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+The health endpoint can be checked after starting the service:
+
+```cmd
+curl.exe http://localhost:3000/health
+```
+
+Expected response: `{"status":"ok"}`.
