@@ -1,0 +1,148 @@
+# Tomato Live
+
+Order dispatch and live tracking backend for a single-city delivery service.
+
+## Tech stack
+
+- TypeScript and Node.js
+- Express API
+- PostgreSQL with PostGIS as the authoritative store for application data and rider locations
+- Redis and BullMQ for asynchronous dispatch jobs and offer timeouts
+- Socket.IO for authenticated live tracking and order status events
+- JWT authentication and Zod request validation
+- OpenAPI documentation at `/docs`
+- Jest for unit and integration tests
+- Docker Compose for local PostgreSQL/PostGIS and Redis
+
+## Delivery phases
+
+Each phase is intended to be a separate, reviewable commit. Implementations should preserve the API contract and test hooks in the project brief. No phase should be committed until its checks pass.
+
+### Phase 1 — Foundation and local development
+
+**Commit:** `Set up Express TypeScript foundation`
+
+- Initialize the TypeScript/Express project, scripts, linting/formatting, and test runner.
+- Add environment configuration with validation, structured logging, and a consistent error response format.
+- Add `GET /health` and a versioned API router.
+- Add Docker Compose for PostgreSQL with PostGIS and Redis, plus database migration/seeding scaffolding.
+- Document setup, environment variables, and run/test commands.
+
+**Done when:** the service starts with validated configuration, `/health` responds, dependencies can be started locally, and the test suite runs.
+
+### Phase 2 — Authentication, roles, and API contract
+
+**Commit:** `Add JWT authentication and API contracts`
+
+- Implement user identities and customer, restaurant, rider, and admin roles.
+- Add JWT authentication and role authorization middleware.
+- Add input validation and consistent validation/authentication errors.
+- Establish OpenAPI documentation at `/docs` and the required endpoint contract.
+- Add the required opt-in evaluation actor fixture endpoint behind an explicit environment flag.
+
+**Done when:** role and validation tests pass, protected routes enforce authorization, and the required docs and fixture hooks are present.
+
+### Phase 3 — Orders, state machine, and idempotency
+
+**Commit:** `Implement idempotent order lifecycle`
+
+- Add order and order-item persistence, including the required `id`, `status`, and `total` fields.
+- Implement `POST /api/orders` with `Idempotency-Key` and safe retry semantics.
+- Enforce legal state transitions and cancellation rules transactionally.
+- Require successful payment before accepting an order.
+- Add tests for duplicate requests, invalid transitions, and concurrent updates.
+
+**Done when:** order creation is idempotent and illegal or conflicting transitions are rejected.
+
+### Phase 4 — Rider locations and availability
+
+**Commit:** `Add PostGIS rider location ingestion`
+
+- Store the rider's latest location and ping time in PostGIS with a spatial index.
+- Implement `POST /api/riders/:id/location` with authorization and validation.
+- Consider riders offline after 60 seconds without a ping.
+- Add efficient nearest-available-rider queries and location-store tests.
+
+**Done when:** location writes update the authoritative record, stale riders are excluded, and nearby queries use the spatial index.
+
+### Phase 5 — Asynchronous dispatch and offers
+
+**Commit:** `Add queued nearest-rider dispatch`
+
+- Use BullMQ workers for dispatch; never dispatch inside the HTTP request.
+- Offer a READY order to the nearest available rider within the configured radius.
+- Implement offer listing and acceptance endpoints, including `GET /api/riders/:id/offers` and `POST /api/riders/:id/offers/:offerId/accept`.
+- Expire offers after 30 seconds and advance to the next eligible rider.
+- Make assignment atomic and safe under concurrent workers and accept attempts; enforce rider capacity and one-rider-per-order.
+- Add race and timeout integration tests.
+
+**Done when:** dispatch races cannot assign an order twice or exceed rider capacity, and timed-out offers advance correctly.
+
+### Phase 6 — Realtime tracking and ETA
+
+**Commit:** `Add realtime order tracking`
+
+- Add authenticated Socket.IO subscriptions scoped to the customer's order.
+- Publish rider location and order status updates.
+- Implement `GET /api/orders/:id/track` with server-sent events, or document and test an equivalent WebSocket channel.
+- Calculate and refresh a sensible ETA from real rider location and order state.
+- Test access controls, event delivery, and ETA updates.
+
+**Done when:** authorized customers receive live status/location events and cannot subscribe to another customer's order.
+
+### Phase 7 — Signed payment webhook
+
+**Commit:** `Verify and process payment webhooks`
+
+- Implement `POST /api/payments/webhook` using the exact raw request body for HMAC-SHA256 signature verification.
+- Reject forged, malformed, stale, or replayed events.
+- Process valid payment events idempotently and advance the order only after payment succeeds.
+- Add tests for valid signatures, modified bodies, replay, and duplicate delivery.
+
+**Done when:** only valid, idempotent payment success events can mark an order paid/accepted.
+
+### Phase 8 — Grounded AI support
+
+**Commit:** `Add order-grounded support endpoint`
+
+- Implement `POST /api/support/ask` for “where is my order?” and “why is it late?” queries.
+- Answer from authorized order, status, rider location, and ETA data through explicit tool/service calls; never invent a status.
+- Classify delay reasons for operations.
+- Add tests proving answers are grounded in retrieved data and respect ownership.
+
+**Done when:** answers cite current order facts and clearly handle unavailable or unknown information.
+
+### Phase 9 — Evaluation, load simulation, and deployment docs
+
+**Commit:** `Add dispatch simulator and deployment guide`
+
+- Add integration coverage for dispatch races and the supplied evaluation hooks.
+- Add a simulator for 200 orders and 100 moving riders, and verify the 100-rider/300-order dispatch scenario where practical.
+- Review indexes, logging, configuration, rate limiting, and operational failure handling.
+- Complete deployment, API, and walkthrough documentation.
+
+**Done when:** automated tests, simulator instructions, and deployment documentation are reproducible.
+
+## Local development
+
+Requirements: Node.js 20+ and Docker Compose.
+
+```sh
+npm install
+cp .env.example .env
+docker compose up -d
+npm run dev
+```
+
+The API listens on `http://localhost:3000` by default. Check `GET /health` for service health. The Compose services expose PostgreSQL/PostGIS on port `5432` and Redis on port `6379`.
+
+Useful commands:
+
+```sh
+npm test
+npm run typecheck
+npm run build
+npm start
+```
+
+The `.env.example` file documents local defaults. Keep real credentials and secrets in the untracked `.env` file. Phase 1 starts the dependency services; database migrations and application-level dependency health checks are added in a later phase.
