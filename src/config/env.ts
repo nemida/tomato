@@ -8,18 +8,16 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().url().default('postgres://tomato:tomato@localhost:5432/tomato'),
-
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
   DISPATCH_RADIUS_METERS: z.coerce.number().positive().default(5000),
   DISPATCH_OFFER_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(30),
   RIDER_CAPACITY_DEFAULT: z.coerce.number().int().positive().default(1),
-
   JWT_SECRET: z.string().min(32).default('development-only-secret-change-me-32chars'),
-  EVAL_ACTORS_ENABLED: z.enum(['true', 'false']).default('false')
+  EVAL_ACTORS_ENABLED: z.enum(['true', 'false']).default('false'),
+  PAYMENT_WEBHOOK_SECRET: z.string().min(32).default('local-webhook-secret-change-this-32chars')
 });
 
 const result = envSchema.safeParse(process.env);
-
 if (!result.success) {
   console.error('Invalid environment configuration:', result.error.flatten().fieldErrors);
   throw new Error('Invalid environment configuration');

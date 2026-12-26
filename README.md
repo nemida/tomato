@@ -126,10 +126,20 @@ npm.cmd run build
 
 **Commit:** `Verify and process payment webhooks`
 
-- Implement `POST /api/payments/webhook` using the exact raw request body for HMAC-SHA256 signature verification.
-- Reject forged, malformed, stale, or replayed events.
-- Process valid payment events idempotently and advance the order only after payment succeeds.
-- Add tests for valid signatures, modified bodies, replay, and duplicate delivery.
+**Validation commands:**
+
+```cmd
+npm.cmd install
+npm.cmd run db:migrate
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+- Implement `POST /api/payments/webhook` using the exact raw request body and timestamped HMAC-SHA256 signatures (`X-Signature: t=<unix seconds>,v1=<hex HMAC>`).
+- Reject forged, malformed, stale, and unsupported events.
+- Process successful payment events idempotently, verify the amount against the order total, and move unpaid orders to PLACED only after verification.
+- Configure `PAYMENT_WEBHOOK_SECRET` separately from JWT secrets; add tests for signatures, timestamp rejection, duplicates, and amount mismatch.
 
 **Done when:** only valid, idempotent payment success events can mark an order paid/accepted.
 

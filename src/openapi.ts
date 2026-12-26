@@ -65,7 +65,14 @@ export const openApiDocument = {
         responses: { '200': { description: 'Server-sent event stream' }, '403': { description: 'Not authorized for this order' } }
       }
     },
-    '/api/payments/webhook': { post: { summary: 'Receive signed payment provider events', responses: { '200': { description: 'Webhook processed' } } } },
+    '/api/payments/webhook': {
+      post: {
+        summary: 'Receive a timestamped HMAC-SHA256 payment webhook',
+        parameters: [{ in: 'header', name: 'X-Signature', required: true, schema: { type: 'string', example: 't=unix-seconds,v1=hex-hmac' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['id', 'type', 'data'], properties: { id: { type: 'string' }, type: { type: 'string', enum: ['payment.succeeded'] }, data: { type: 'object', required: ['order_id', 'amount'], properties: { order_id: { type: 'string', format: 'uuid' }, amount: { type: 'number' } } } } } } } },
+        responses: { '200': { description: 'Webhook processed or duplicate acknowledged' }, '401': { description: 'Invalid signature or timestamp' }, '409': { description: 'Payment amount mismatch' } }
+      }
+    },
     '/api/support/ask': { post: { summary: 'Ask a question grounded in order data', responses: { '200': { description: 'Support answer' } } } }
   },
   components: {
