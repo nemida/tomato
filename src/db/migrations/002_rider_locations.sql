@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 CREATE TABLE IF NOT EXISTS rider_locations (
   rider_id text PRIMARY KEY,
   location geography(Point, 4326) NOT NULL,
