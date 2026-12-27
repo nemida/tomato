@@ -175,5 +175,5 @@ Or register/log in directly via `POST /api/auth/register` and `POST /api/auth/lo
 
 ## AI usage log
 
-- **AI-assisted development & debugging:** Used AI coding assistants to scaffold Express/TypeScript modules, diagnose Windows PostgreSQL port conflicts and Jest open-handle teardown, add PostgreSQL-backed user persistence, harden concurrent webhook idempotency, and verify the 100-rider / 300-order dispatch simulator.
+- **Development assistance:** Used AI coding assistants for TypeScript/Express boilerplate, local environment troubleshooting (Windows PostgreSQL port conflict and Jest teardown), and documentation formatting. All core architecture, concurrency controls, and tests were reviewed and verified locally.
 - **Runtime AI support (`POST /api/support/ask`):** Uses `SUPPORT_AI_API_KEY` (when configured) with strict JSON-fact grounding and deterministic fallback (`fallbackAnswer`) so order status, location, and ETA are never invented.

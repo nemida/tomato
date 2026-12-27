@@ -69,6 +69,7 @@ Never commit `.env`, production credentials, or tokens. Rotate any secret that h
 
 The SQL migrations under `src/db/migrations` define durable state:
 
+- `users`: registered customer, restaurant, rider, and admin accounts with scrypt password hashes.
 - `orders`: customer, restaurant, lifecycle status, amount, items, cancellation reason, rider assignment, optional surge multiplier, and optional route membership.
 - `order_idempotency_keys`: unique `(customer_id, idempotency_key)` records and request hashes to replay safely or reject changed payloads.
 - `order_payments` and webhook event records: payment status and replay protection.
@@ -100,7 +101,7 @@ BullMQ queues dispatch after an order becomes READY, schedules offer expiry, and
 - **PostGIS over Redis GEO for locations:** PostgreSQL is already the durable business store, allowing rider freshness, capacity, and spatial eligibility to be checked together with transactional dispatch. This avoids split-brain location state; Redis remains useful for transient jobs and counters.
 - **Redis/BullMQ for asynchronous work:** dispatch and offer timers should not hold HTTP requests open. Database constraints and transactions still protect assignment correctness if jobs retry.
 - **SSE plus Socket.IO:** SSE offers a simple one-way tracking stream, while Socket.IO supports bidirectional subscriptions. Both require authorization against the order.
-- **In-memory auth accounts:** registered identities are not persisted yet and are lost on process restart. Persist accounts and production admin provisioning before deployment.
+- **PostgreSQL-backed auth accounts:** registered accounts are persisted in the `users` table (`000_users.sql`) with scrypt password hashing; production deployments should still add explicit admin provisioning flows.
 - **Restaurant provisioning:** restaurant profile/location management is not implemented; `restaurant_locations` must be populated by seed/admin tooling.
 - **Batching is integrated but limited:** normal dispatch looks for a pair of eligible nearby READY orders before offering an individual order; acceptance assigns both orders together subject to rider capacity. Route sequencing, lifecycle behavior, and customer-facing batching policy still need follow-up before production use.
 - **Rate limiter failure mode:** rate limiting is shared in Redis and fails open on Redis errors to preserve API availability. Deployments that require fail-closed behavior should make that explicit and test the operational impact.
