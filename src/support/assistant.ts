@@ -44,33 +44,37 @@ function fallbackAnswer(question: string, facts: SupportOrderFacts): SupportAnsw
 export async function answerSupportQuestion(question: string, facts: SupportOrderFacts): Promise<SupportAnswer> {
   if (!env.SUPPORT_AI_API_KEY) return fallbackAnswer(question, facts);
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.SUPPORT_AI_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: env.SUPPORT_AI_MODEL,
-      temperature: 0,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content: 'Answer order support questions using only the supplied JSON facts. Never infer or invent a status, location, ETA, or cause. If facts are insufficient, say so. Return JSON with keys answer and delayReason. delayReason must be one of NOT_LATE, WAITING_FOR_RESTAURANT, WAITING_FOR_RIDER, RIDER_EN_ROUTE, LOCATION_UNAVAILABLE, UNKNOWN.'
-        },
-        { role: 'user', content: JSON.stringify({ question, orderFacts: facts }) }
-      ]
-    })
-  });
-  if (!response.ok) throw new Error(`Support AI request failed with status ${response.status}`);
-  const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error('Support AI returned an empty answer');
-  const parsed = JSON.parse(content) as { answer?: unknown; delayReason?: unknown };
-  const allowedReasons: SupportAnswer['delayReason'][] = ['NOT_LATE', 'WAITING_FOR_RESTAURANT', 'WAITING_FOR_RIDER', 'RIDER_EN_ROUTE', 'LOCATION_UNAVAILABLE', 'UNKNOWN'];
-  if (typeof parsed.answer !== 'string' || !allowedReasons.includes(parsed.delayReason as SupportAnswer['delayReason'])) {
-    throw new Error('Support AI returned an invalid response schema');
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.SUPPORT_AI_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: env.SUPPORT_AI_MODEL,
+        temperature: 0,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content: 'Answer order support questions using only the supplied JSON facts. Never infer or invent a status, location, ETA, or cause. If facts are insufficient, say so. Return JSON with keys answer and delayReason. delayReason must be one of NOT_LATE, WAITING_FOR_RESTAURANT, WAITING_FOR_RIDER, RIDER_EN_ROUTE, LOCATION_UNAVAILABLE, UNKNOWN.'
+          },
+          { role: 'user', content: JSON.stringify({ question, orderFacts: facts }) }
+        ]
+      })
+    });
+    if (!response.ok) return fallbackAnswer(question, facts);
+    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) return fallbackAnswer(question, facts);
+    const parsed = JSON.parse(content) as { answer?: unknown; delayReason?: unknown };
+    const allowedReasons: SupportAnswer['delayReason'][] = ['NOT_LATE', 'WAITING_FOR_RESTAURANT', 'WAITING_FOR_RIDER', 'RIDER_EN_ROUTE', 'LOCATION_UNAVAILABLE', 'UNKNOWN'];
+    if (typeof parsed.answer !== 'string' || !allowedReasons.includes(parsed.delayReason as SupportAnswer['delayReason'])) {
+      return fallbackAnswer(question, facts);
+    }
+    return { answer: parsed.answer, delayReason: parsed.delayReason as SupportAnswer['delayReason'], sources: ['order.status', 'rider.location', 'eta'] };
+  } catch {
+    return fallbackAnswer(question, facts);
   }
-  return { answer: parsed.answer, delayReason: parsed.delayReason as SupportAnswer['delayReason'], sources: ['order.status', 'rider.location', 'eta'] };
 }

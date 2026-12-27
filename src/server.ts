@@ -2,7 +2,9 @@ import { createServer } from 'node:http';
 import { app } from './app';
 import { env } from './config/env';
 import { logger } from './logger';
+import { closePool } from './db/pool';
 import { closeDispatchWorker } from './dispatch/worker';
+import { closeRateLimitRedis } from './middleware/rate-limit';
 import { createTrackingSocket } from './tracking/socket';
 import { startTrackingEventListener, stopTrackingEventListener } from './tracking/events';
 
@@ -25,7 +27,7 @@ const shutdown = (signal: string): void => {
       process.exitCode = 1;
     }
   });
-  void Promise.all([closeDispatchWorker(), stopTrackingEventListener(), socketServer.close()])
+  void Promise.all([closeDispatchWorker(), closeRateLimitRedis(), stopTrackingEventListener(), socketServer.close(), closePool()])
     .catch((error: unknown) => logger.error({ err: error }, 'Error while closing API services'));
 };
 

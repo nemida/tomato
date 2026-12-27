@@ -8,12 +8,16 @@ import { errorHandler } from './middleware/error-handler';
 import { apiRouter } from './routes/api';
 import { healthRouter } from './routes/health';
 import { paymentsRouter } from './payments/routes';
+import { rateLimit } from './middleware/rate-limit';
 
 export const app = express();
 
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(pinoHttp({ logger }));
+app.use('/api/auth/login', rateLimit({ max: 10, windowMs: 60000 }));
+app.use('/api/auth/register', rateLimit({ max: 10, windowMs: 60000 }));
+app.use('/api', rateLimit());
 app.use((request, response, next) => {
   if (request.path === '/api/payments/webhook') return next();
   express.json({ limit: '1mb' })(request, response, next);

@@ -13,6 +13,7 @@ export async function processPaymentEvent(event: PaymentEvent): Promise<ProcessP
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`payment-webhook:${event.id}`]);
     const duplicate = await client.query('SELECT 1 FROM payment_webhook_events WHERE provider_event_id = $1', [event.id]);
     if (duplicate.rowCount) {
       await client.query('COMMIT');

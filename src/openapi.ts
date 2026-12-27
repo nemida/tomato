@@ -25,7 +25,13 @@ export const openApiDocument = {
     '/api/orders/{id}/status': {
       post: { summary: 'Request an order state transition; READY enqueues dispatch', security: [{ bearerAuth: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Updated' }, '409': { description: 'Transition rejected or payment required' } } }
     },
-    '/api/eval/actors': { post: { summary: 'Create evaluation actors (requires EVAL_ACTORS_ENABLED)', responses: { '200': { description: 'Evaluation actors' }, '404': { description: 'Disabled' } } } },
+    '/api/eval/actors': {
+      post: {
+        summary: 'Create evaluation actors (requires EVAL_ACTORS_ENABLED)',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['riders', 'restaurants', 'customers', 'near', 'rider_capacity'], properties: { riders: { type: 'integer', minimum: 0, maximum: 1000 }, restaurants: { type: 'integer', minimum: 0, maximum: 1000 }, customers: { type: 'integer', minimum: 0, maximum: 1000 }, near: { type: 'object', required: ['lat', 'lng'], properties: { lat: { type: 'number', minimum: -90, maximum: 90 }, lng: { type: 'number', minimum: -180, maximum: 180 } } }, rider_capacity: { type: 'integer', minimum: 1, maximum: 100 }, seed: { type: 'integer' } } } } } },
+        responses: { '200': { description: 'Evaluation actors' }, '404': { description: 'Disabled' } }
+      }
+    },
     '/api/riders/{id}/location': {
       post: {
         summary: 'Ingest authenticated rider location',

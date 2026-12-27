@@ -27,4 +27,5 @@ export interface Order {
   cancellationReason: string | null;
   createdAt: string;
   updatedAt: string;
+  surgeMultiplier?: number;
 }

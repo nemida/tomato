@@ -4,7 +4,6 @@ import { authenticate } from '../auth/middleware';
 import { HttpError } from '../middleware/error-handler';
 import { getRiderLocation, saveLocation } from './repository';
 import { pool } from '../db/pool';
-import { env } from '../config/env';
 import { calculateEtaMinutes } from '../tracking/eta';
 import { trackingEvents } from '../tracking/events';
 import { appendLocationEvent } from '../tracking/repository';
@@ -35,6 +34,7 @@ ridersRouter.post('/:id/location', authenticate, async (request, response, next)
       const eta = await calculateEtaMinutes(order.id);
       await appendLocationEvent(order.id, location.latitude, location.longitude, eta);
       trackingEvents.emit(order.id);
+      trackingEvents.emit('tracking-update', order.id);
     }
     response.status(200).json({
       rider_id: location.riderId,

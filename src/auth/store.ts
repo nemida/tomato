@@ -1,13 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { pool } from '../db/pool';
 import type { Role } from './types';
-
-interface UserRecord {
-  id: string;
-  email: string;
-  passwordHash: Buffer;
-  salt: Buffer;
-  role: Role;
-}
 
 export interface PublicUser {
   id: string;
@@ -15,31 +8,39 @@ export interface PublicUser {
   role: Role;
 }
 
-const usersByEmail = new Map<string, UserRecord>();
-
-export function createUser(email: string, password: string, role: Role): PublicUser | undefined {
+export async function createUser(email: string, password: string, role: Role): Promise<PublicUser | undefined> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (usersByEmail.has(normalizedEmail)) return undefined;
+  const id = randomBytes(16).toString('hex');
   const salt = randomBytes(16);
-  const user: UserRecord = {
-    id: randomBytes(16).toString('hex'),
-    email: normalizedEmail,
-    salt,
-    passwordHash: scryptSync(password, salt, 64),
-    role
-  };
-  usersByEmail.set(normalizedEmail, user);
+  const passwordHash = scryptSync(password, salt, 64);
+  const storedHash = `${salt.toString('hex')}:${passwordHash.toString('hex')}`;
+
+  const result = await pool.query<{ id: string; email: string; role: Role }>(
+    `INSERT INTO users (id, email, password_hash, role)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO NOTHING
+     RETURNING id, email, role`,
+    [id, normalizedEmail, storedHash, role]
+  );
+  return result.rowCount ? result.rows[0] : undefined;
+}
+
+export async function verifyCredentials(email: string, password: string): Promise<PublicUser | undefined> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const result = await pool.query<{ id: string; email: string; password_hash: string; role: Role }>(
+    'SELECT id, email, password_hash, role FROM users WHERE email = $1',
+    [normalizedEmail]
+  );
+  if (!result.rowCount) return undefined;
+  const user = result.rows[0];
+  const [saltHex, hashHex] = user.password_hash.split(':');
+  if (!saltHex || !hashHex) return undefined;
+  const candidate = scryptSync(password, Buffer.from(saltHex, 'hex'), 64);
+  const expected = Buffer.from(hashHex, 'hex');
+  if (candidate.length !== expected.length || !timingSafeEqual(candidate, expected)) return undefined;
   return { id: user.id, email: user.email, role: user.role };
 }
 
-export function verifyCredentials(email: string, password: string): PublicUser | undefined {
-  const user = usersByEmail.get(email.trim().toLowerCase());
-  if (!user) return undefined;
-  const candidate = scryptSync(password, user.salt, 64);
-  if (!timingSafeEqual(candidate, user.passwordHash)) return undefined;
-  return { id: user.id, email: user.email, role: user.role };
-}
-
-export function clearUsersForTests(): void {
-  usersByEmail.clear();
+export async function clearUsersForTests(): Promise<void> {
+  await pool.query('TRUNCATE users');
 }

@@ -33,7 +33,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  clearUsersForTests();
+  await clearUsersForTests();
   await pool.query('TRUNCATE rider_locations CASCADE');
 });
 

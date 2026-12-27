@@ -103,6 +103,7 @@ function serializeOrder(order: NonNullable<Awaited<ReturnType<typeof getOrder>>>
     items: order.items.map((item) => ({ name: item.name, quantity: item.quantity, unit_price: item.unitPrice })),
     cancellation_reason: order.cancellationReason,
     created_at: order.createdAt,
-    updated_at: order.updatedAt
+    updated_at: order.updatedAt,
+    ...(order.surgeMultiplier !== undefined ? { surge_multiplier: order.surgeMultiplier } : {})
   };
 }

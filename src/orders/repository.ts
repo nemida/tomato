@@ -5,18 +5,20 @@ import { enqueueDispatch } from '../dispatch/queue';
 import { isLegalTransition } from './state-machine';
 import { appendStatusEvent } from '../tracking/repository';
 import { trackingEvents } from '../tracking/events';
+
 import type { Order, OrderItem } from './types';
 
 interface OrderRow {
   id: string; customer_id: string; restaurant_id: string; status: Order['status']; total: string;
-  currency: string; items: OrderItem[]; cancellation_reason: string | null; created_at: Date; updated_at: Date;
+  currency: string; items: OrderItem[]; cancellation_reason: string | null; created_at: Date; updated_at: Date; surge_multiplier?: string;
 }
 
 function mapOrder(row: OrderRow): Order {
   return {
     id: row.id, customerId: row.customer_id, restaurantId: row.restaurant_id, status: row.status,
     total: Number(row.total), currency: row.currency, items: row.items,
-    cancellationReason: row.cancellation_reason, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()
+    cancellationReason: row.cancellation_reason, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
+    ...(row.surge_multiplier ? { surgeMultiplier: Number(row.surge_multiplier) } : {})
   };
 }
 
@@ -44,17 +46,29 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       return { order: mapOrder(existing.rows[0]), replayed: true };
     }
     const id = randomUUID();
-    const total = input.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const restaurant = await client.query<{ latitude: number; longitude: number }>(
+      'SELECT latitude, longitude FROM restaurant_locations WHERE restaurant_id = $1', [input.restaurantId]
+    );
+    const surgeMultiplier = restaurant.rowCount
+      ? Number((await client.query<{ multiplier: string }>(
+        `SELECT COALESCE(MAX(multiplier), 1)::text AS multiplier FROM dispatch_surge_zones
+         WHERE enabled = true AND starts_at <= now() AND (ends_at IS NULL OR ends_at > now())
+           AND ST_DWithin(center, ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography, radius_meters)`,
+        [restaurant.rows[0].latitude, restaurant.rows[0].longitude]
+      )).rows[0].multiplier)
+      : 1;
+    const total = Math.round(subtotal * surgeMultiplier * 100) / 100;
     await client.query(
-      `INSERT INTO orders (id, customer_id, restaurant_id, status, total, currency, items)
-       VALUES ($1, $2, $3, 'PENDING_PAYMENT', $4, $5, $6)`,
-      [id, input.customerId, input.restaurantId, total.toFixed(2), input.currency, JSON.stringify(input.items)]
+      `INSERT INTO orders (id, customer_id, restaurant_id, status, total, currency, items, surge_multiplier)
+       VALUES ($1, $2, $3, 'PENDING_PAYMENT', $4, $5, $6, $7)`,
+      [id, input.customerId, input.restaurantId, total.toFixed(2), input.currency, JSON.stringify(input.items), surgeMultiplier]
     );
     await client.query(
       `INSERT INTO order_idempotency_keys (customer_id, idempotency_key, request_hash, order_id)
        VALUES ($1, $2, $3, $4)`, [input.customerId, input.idempotencyKey, input.requestHash, id]
     );
-    const created = await client.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    const created = await client.query<OrderRow & { surge_multiplier: string }>('SELECT * FROM orders WHERE id = $1', [id]);
     await client.query('COMMIT');
     return { order: mapOrder(created.rows[0]), replayed: false };
   } catch (error) {
@@ -76,7 +90,7 @@ export async function transitionOrder(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const selected = await client.query<OrderRow>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+    const selected = await client.query<OrderRow & { assigned_rider_id: string | null }>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
     if (!selected.rowCount) {
       await client.query('ROLLBACK');
       return { missing: true };
@@ -86,7 +100,7 @@ export async function transitionOrder(
       (nextStatus === 'ACCEPTED' && actorRole === 'restaurant' && actorId === current.restaurantId) ||
       (nextStatus === 'READY' && actorRole === 'restaurant' && actorId === current.restaurantId) ||
       (nextStatus === 'CANCELLED' && ((actorRole === 'customer' && actorId === current.customerId) || (actorRole === 'restaurant' && actorId === current.restaurantId))) ||
-      ((nextStatus === 'PICKED_UP' || nextStatus === 'DELIVERED') && actorRole === 'rider');
+      ((nextStatus === 'PICKED_UP' || nextStatus === 'DELIVERED') && actorRole === 'rider' && selected.rows[0].assigned_rider_id === actorId);
     if (!authorized) {
       await client.query('ROLLBACK');
       return { invalid: true };
@@ -109,6 +123,7 @@ export async function transitionOrder(
     await client.query('COMMIT');
     await appendStatusEvent(id, nextStatus);
     trackingEvents.emit(id);
+    trackingEvents.emit('tracking-update', id);
     if (nextStatus === 'READY') await enqueueDispatch(id);
     return { order: mapOrder(updated.rows[0]) };
   } catch (error) {
