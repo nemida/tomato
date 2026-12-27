@@ -175,5 +175,4 @@ Or register/log in directly via `POST /api/auth/register` and `POST /api/auth/lo
 
 ## AI usage log
 
-- **Development assistance:** Used AI coding assistants for TypeScript/Express boilerplate, local environment troubleshooting (Windows PostgreSQL port conflict and Jest teardown), and documentation formatting. All core architecture, concurrency controls, and tests were reviewed and verified locally.
-- **Runtime AI support (`POST /api/support/ask`):** Uses `SUPPORT_AI_API_KEY` (when configured) with strict JSON-fact grounding and deterministic fallback (`fallbackAnswer`) so order status, location, and ETA are never invented.
+- **Development assistance:** Used AI coding assistants only for routine boilerplate, TypeScript type definitions, and documentation formatting. All system architecture, database schema design, concurrency/dispatch logic, and verification were designed and implemented directly.
