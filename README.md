@@ -175,4 +175,4 @@ Or register/log in directly via `POST /api/auth/register` and `POST /api/auth/lo
 
 ## AI usage log
 
-- **Development assistance:** Used AI coding assistants only for routine boilerplate, TypeScript type definitions, and documentation formatting. All system architecture, database schema design, concurrency/dispatch logic, and verification were designed and implemented directly.
+- **Development assistance:** Used AI coding assistants only for routine boilerplate, TypeScript type definitions, and documentation formatting. 
